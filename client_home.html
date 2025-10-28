@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mes Recettes - avec Favoris & Profil</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <style>
+    /* --- reset & base --- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    :root {
+      --bg-color: #f0f4ff;
+      --text-color: #222;
+      --nav-bg: #667eea;
+      --btn-bg: #fff;
+      --btn-color: #667eea;
+      --btn-hover-bg: #f6ad55;
+      --btn-hover-color: #fff;
+      --card-bg: #fff;
+      --card-shadow: rgba(0,0,0,0.1);
+    }
+    body.dark {
+      --bg-color: #121212;
+      --text-color: #ddd;
+      --nav-bg: #2c2c54;
+      --btn-bg: #444;
+      --btn-color: #ddd;
+      --btn-hover-bg: #ff7f50;
+      --btn-hover-color: #121212;
+      --card-bg: #222;
+      --card-shadow: rgba(255,255,255,0.1);
+    }
+
+    nav {
+      background-color: var(--nav-bg);
+      color: white;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 6px var(--card-shadow);
+    }
+    nav h1 {
+      font-size: 1.7rem;
+      font-weight: 700;
+    }
+    nav .nav-left,
+    nav .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    nav button, nav .btn-icon {
+      background-color: var(--btn-bg);
+      color: var(--btn-color);
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      padding: 0.4rem 0.8rem;
+      transition: background-color 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    nav button:hover, nav .btn-icon:hover {
+      background-color: var(--btn-hover-bg);
+      color: var(--btn-hover-color);
+    }
+    nav .btn-icon {
+      padding: 0.3rem;
+      font-size: 1.3rem;
+      background: transparent;
+      color: white;
+    }
+    nav .btn-icon.favori {
+      font-size: 1.6rem;
+      cursor: pointer;
+      color: white;
+      transition: color 0.3s;
+    }
+    nav .btn-icon.favori.favored {
+      color: #ff4d6d;
+    }
+    nav .profile {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: white;
+      font-weight: 600;
+    }
+    nav .profile img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid white;
+    }
+    nav label.switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 24px;
+    }
+    nav label.switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    nav label.switch span.slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+      border-radius: 34px;
+    }
+    nav label.switch span.slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    nav label.switch input:checked + span.slider {
+      background-color: #2196F3;
+    }
+    nav label.switch input:checked + span.slider:before {
+      transform: translateX(22px);
+    }
+
+    .carousel {
+      width: 100%;
+      height: 45vh;
+      overflow: hidden;
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+    .carousel img.banner-img {
+      width: 100%;
+      height: 45vh;
+      object-fit: cover;
+    }
+    .carousel-caption {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      color: white;
+      text-align: center;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .carousel-caption h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      animation: fadeInDown 1s ease-out;
+    }
+    .carousel-caption .text-warning {
+      color: #f6ad55 !important;
+    }
+    .carousel-caption p.lead {
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .carousel-caption a.btn {
+      padding: 0.6rem 1.5rem;
+      font-weight: 600;
+      border-radius: 8px;
+    }
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .filters {
+      padding: 0 2rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1rem;
+      flex-wrap: wrap;
+    }
+    .filters input[type="number"] {
+      width: 80px;
+      padding: 0.3rem 0.5rem;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 1rem;
+    }
+    .filters button {
+      background-color: #667eea;
+      border: none;
+      color: white;
+      padding: 0.4rem 1rem;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.3s ease;
+    }
+    .filters button:hover {
+      background-color: #5563c1;
+    }
+    .recipes-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      padding: 0 2rem 2rem;
+      justify-content: center;
+    }
+    .recipe-card {
+      background: var(--card-bg);
+      border-radius: 15px;
+      padding: 1rem;
+      box-shadow: 0 4px 12px var(--card-shadow);
+      width: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      transition: transform 0.2s ease;
+      position: relative;
+    }
+    .recipe-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 16px var(--card-shadow);
+    }
+    .recipe-card img {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid #ddd;
+    }
+    .recipe-card h3 {
+      font-size: 1.3rem;
+      color: var(--text-color);
+      margin-bottom: 0.4rem;
+    }
+    .recipe-card p {
+      font-size: 0.95rem;
+      color: var(--text-color);
+    }
+    .recipe-card .buttons {
+      margin-top: 0.6rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+    .recipe-card button {
+      padding: 0.5rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.3s ease;
+      flex: 1;
+    }
+    .btn-favori {
+      background-color: #ff4d6d;
+      color: white;
+    }
+    .btn-favori:hover {
+      background-color: #e03e5a;
+    }
+    .btn-details {
+      background-color: #667eea;
+      color: white;
+    }
+    .btn-details:hover {
+      background-color: #5563c1;
+    }
+    .modal-content {
+      background-color: var(--card-bg);
+      color: var(--text-color);
+    }
+    .modal-header {
+      border-bottom: 1px solid #ccc;
+    }
+    .modal-footer {
+      border-top: 1px solid #ccc;
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="nav-left">
+      <h1>Mes Recettes</h1>
+      <button id="btnFavorisNav" title="Voir favoris">❤️ Favoris</button>
+    </div>
+    <div class="nav-right">
+      <label class="switch" title="Mode clair/sombre">
+        <input type="checkbox" id="toggleDarkMode" />
+        <span class="slider"></span>
+      </label>
+      <div class="profile" title="Profil utilisateur">
+        <img src="https://avatars.dicebear.com/api/micah/johndoe.svg" alt="Avatar Profil" />
+        <span>Marwa ait bahadou</span>
+      </div>
+    </div>
+  </nav>
+
+ <div id="carouselExampleCaptions" class="carousel slide" data-bs-ride="carousel" style="margin-top:1rem;">
+    <div class="carousel-inner">
+      <div class="carousel-item active">
+        <img src="https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?auto=format&fit=crop&w=1200&q=80" class="d-block w-100 banner-img" alt="Slide 1" />
+        <div class="carousel-caption d-none d-md-block">
+          <h1>Découvrez nos <span class="text-warning">délicieuses</span> recettes</h1>
+          <p class="lead">Des recettes rapides, savoureuses et faciles à préparer.</p>
+          <a href="#recipes" class="btn btn-warning">Voir les recettes</a>
+        </div>
+      </div>
+      <div class="carousel-item">
+        <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80" class="d-block w-100 banner-img" alt="Slide 2" />
+        <div class="carousel-caption d-none d-md-block">
+          <h1>Cuisinez avec <span class="text-warning">passion</span></h1>
+          <p class="lead">Des idées pour tous les goûts et toutes les occasions.</p>
+          <a href="admin.html" class="btn btn-warning">Explorer</a>
+        </div>
+      </div>
+    </div>
+    <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="prev">
+      <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="next">
+      <span class="carousel-control-next-icon" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <section class="filters">
+  <label for="maxDuration">Durée max (min) :</label>
+  <input type="number" id="maxmin" min="0" placeholder="Ex: 30" />
+  
+  <label for="categorySelect">Catégorie :</label>
+  <select id="categorySelect">
+    <option value="">Toutes</option>
+    <option value="Plat principal">Plat principal</option>
+    <option value="Salade">Salade</option>
+    <option value="Boisson">Boisson</option>
+  </select>
+  
+  <button id="btnFilter">Filtrer</button>
+  <button id="btnReset">Réinitialiser</button>
+</section>
+
+
+  <section class="recipes-container" id="recipesSection">
+    <!-- Recettes générées par JS -->
+  </section>
+
+  <!-- Modal détails recette -->
+  <div class="modal fade" id="recipeModal" tabindex="-1" aria-labelledby="recipeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="recipeModalLabel">Détails recette</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+        </div>
+        <div class="modal-body">
+          <!-- Contenu dynamique -->
+          <img id="modalImage" src="" alt="" style="width: 100%; border-radius: 10px; margin-bottom: 1rem;">
+          <h3 id="modalTitle"></h3>
+          <p><strong>Minutes :</strong> <span id="modalMinutes"></span></p>
+          <p id="modalDescription"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Données recettes
+  const recipes = [
+    {
+      title: "Lasagnes gourmandes",
+      image: "https://images.unsplash.com/photo-1601924582975-d24e6db4b7f9?auto=format&fit=crop&w=800&q=80",
+      description: "Un classique de la cuisine italienne, des couches généreuses de viande, sauce tomate et fromage.",
+      min: 650
+    },
+    {
+      title: "Salade César",
+      image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80",
+      description: "Salade croquante avec poulet grillé, parmesan et croûtons, idéale pour un repas léger.",
+      min: 60,
+      category: "Plat principal",
+    },
+    {
+      title: "Pâtes au pesto",
+      image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80",
+      description: "Pâtes fraîches servies avec un pesto maison au basilic et pignons de pin.",
+      min: 60,
+      category: "Plat principal",    },
+    {
+      title: "Omelette aux fines herbes",
+      image: "https://images.unsplash.com/photo-1551218808-94e220e084d2?auto=format&fit=crop&w=800&q=80",
+      description: "Omelette légère, moelleuse, parfumée au persil et ciboulette frais.",
+      min: 30,
+       category: "Plat principal",
+    },
+    {
+      title: "Poulet rôti au thym",
+      image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
+      description: "Poulet entier rôti lentement avec du thym, de l'ail et du citron.",
+      min: 60
+    },
+    {
+      title: "Smoothie fruits rouges",
+      image: "https://images.unsplash.com/photo-1510626176961-4b4848ff553b?auto=format&fit=crop&w=800&q=80",
+      description: "Smoothie frais et vitaminé avec fraises, framboises et myrtilles.",
+      min: 180
+    }
+  ];
+
+  // Gestion favoris dans localStorage
+  function getFavoris() {
+    return JSON.parse(localStorage.getItem('favorisRecettes') || '[]');
+  }
+  function setFavoris(favoris) {
+    localStorage.setItem('favorisRecettes', JSON.stringify(favoris));
+  }
+  function isFavori(title) {
+    return getFavoris().includes(title);
+  }
+  function toggleFavori(title) {
+    let favoris = getFavoris();
+    if (favoris.includes(title)) {
+      favoris = favoris.filter(t => t !== title);
+    } else {
+      favoris.push(title);
+    }
+    setFavoris(favoris);
+    renderRecipes(currentFilteredRecipes);
+  }
+
+  // Affichage des recettes dans le container
+  const recipesContainer = document.getElementById('recipesSection');
+  let currentFilteredRecipes = recipes.slice();
+
+  function renderRecipes(list) {
+    recipesContainer.innerHTML = '';
+    if (list.length === 0) {
+      recipesContainer.innerHTML = `<p style="font-size:1.2rem; padding:2rem; color: #666;">Aucune recette correspondante.</p>`;
+      return;
+    }
+    list.forEach(recipe => {
+      const card = document.createElement('div');
+      card.className = 'recipe-card';
+
+      card.innerHTML = `
+        <img src="${recipe.image}" alt="${recipe.title}" />
+        <h3>${recipe.title}</h3>
+        <p><strong>Minutes:</strong> ${recipe.min}</p>
+        <div class="buttons">
+          <button class="btn-favori" aria-label="Ajouter aux favoris">
+            ${isFavori(recipe.title) ? '❤️ Favori' : '🤍 Favori'}
+          </button>
+          <button class="btn-details" aria-label="Voir détails recette">Voir détails</button>
+        </div>
+      `;
+
+      // Bouton Favori
+      card.querySelector('.btn-favori').addEventListener('click', () => {
+        toggleFavori(recipe.title);
+      });
+
+      // Bouton Détails (ouvre modal)
+      card.querySelector('.btn-details').addEventListener('click', () => {
+        showRecipeModal(recipe);
+      });
+
+      recipesContainer.appendChild(card);
+    });
+  }
+
+  // Modal détails recette
+  const modalTitle = document.getElementById('modalTitle');
+  const modalImage = document.getElementById('modalImage');
+  const modalDescription = document.getElementById('modalDescription');
+  const modalMinutes = document.getElementById('modalMinutes');
+
+  function showRecipeModal(recipe) {
+    modalTitle.textContent = recipe.title;
+    modalImage.src = recipe.image;
+    modalImage.alt = recipe.title;
+    modalDescription.textContent = recipe.description;
+    modalMinutes.textContent = recipe.min;
+    const modal = new bootstrap.Modal(document.getElementById('recipeModal'));
+    modal.show();
+  }
+
+   btnFilter.addEventListener('click', () => {
+  const maxDur = parseInt(document.getElementById('maxmin').value);
+  const selectedCategory = document.getElementById('categorySelect').value;
+
+  currentFilteredRecipes = recipes.filter(recipe => {
+    const matchDuration = isNaN(maxDur) ? true : recipe.min <= maxDur;
+    const matchCategory = selectedCategory === "" ? true : recipe.category === selectedCategory;
+
+    return matchDuration && matchCategory;
+  });
+
+  renderRecipes(currentFilteredRecipes);
+});
+
+btnReset.addEventListener('click', () => {
+  document.getElementById('maxmin').value = '';
+  document.getElementById('categorySelect').value = '';
+  currentFilteredRecipes = recipes.slice();
+  renderRecipes(currentFilteredRecipes);
+});
+
+
+  // Affichage des favoris depuis bouton nav
+  const btnFavorisNav = document.getElementById('btnFavorisNav');
+  btnFavorisNav.addEventListener('click', () => {
+    const favoris = getFavoris();
+    if (favoris.length === 0) {
+      recipesContainer.innerHTML = `<p style="font-size:1.2rem; padding:2rem; color: #666;">Vous n'avez aucun favori.</p>`;
+      return;
+    }
+    currentFilteredRecipes = recipes.filter(r => favoris.includes(r.title));
+    renderRecipes(currentFilteredRecipes);
+  });
+
+  // Mode clair / sombre (stockage local)
+  const toggleDarkMode = document.getElementById('toggleDarkMode');
+  function loadTheme() {
+    const theme = localStorage.getItem('theme') || 'light';
+    if (theme === 'dark') {
+      document.body.classList.add('dark');
+      toggleDarkMode.checked = true;
+    } else {
+      document.body.classList.remove('dark');
+      toggleDarkMode.checked = false;
+    }
+  }
+  toggleDarkMode.addEventListener('change', () => {
+    if (toggleDarkMode.checked) {
+      document.body.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.body.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+  });
+
+  // Carousel automatique simple
+  const carouselImages = [
+    {
+      src: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1170&q=80',
+      title: "Bienvenue sur Mes Recettes",
+      subtitle: "Découvrez les meilleures recettes gourmandes et faciles !",
+      btnText: "Voir les recettes",
+      btnHref: "#recipesSection"
+    },
+    {
+      src: 'https://images.unsplash.com/photo-1510626176961-4b4848ff553b?auto=format&fit=crop&w=1170&q=80',
+      title: "Smoothies & Fraîcheur",
+      subtitle: "Boostez votre énergie avec nos smoothies fruités.",
+      btnText: "Explorer",
+      btnHref: "#recipesSection"
+    },
+    {
+      src: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1170&q=80',
+      title: "Plats traditionnels",
+      subtitle: "Retrouvez les saveurs d'antan avec des plats mijotés.",
+      btnText: "Voir plus",
+      btnHref: "#recipesSection"
+    }
+  ];
+  let carouselIndex = 0;
+  const carouselBanner = document.getElementById('carouselBanner');
+  function updateCarousel() {
+    const c = carouselImages[carouselIndex];
+    carouselBanner.querySelector('.banner-img').src = c.src;
+    carouselBanner.querySelector('.carousel-caption h1').innerHTML = c.title;
+    carouselBanner.querySelector('.carousel-caption p.lead').textContent = c.subtitle;
+    const btn = carouselBanner.querySelector('.carousel-caption a.btn');
+    btn.textContent = c.btnText;
+    btn.href = c.btnHref;
+    carouselIndex = (carouselIndex + 1) % carouselImages.length;
+  }
+  setInterval(updateCarousel, 7000);
+
+  // Initial load
+  loadTheme();
+  renderRecipes(recipes);
+</script>
+
+</body>
+</html>

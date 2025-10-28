@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Inscription</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: sans-serif;
+      height: 100%;
+    }
+
+    .hero-section {
+      background: url('inscription flou.jpg') no-repeat center center;
+      background-size: cover;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .form-container {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+      max-width: 400px;
+      width: 100%;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.8rem;
+      margin-bottom: 0.8rem;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+    }
+
+    .password-wrapper {
+      position: relative;
+    }
+
+    .toggle-password {
+      position: absolute;
+      right: 10px;
+      top: 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    .error {
+      color: red;
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+      display: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.8rem;
+      background-color: #667eea;
+      color: white;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #5a67d8;
+    }
+
+    .link {
+      text-align: center;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .link a {
+      color: #667eea;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="hero-section">
+    <div class="form-container">
+      <h2>Créer un compte</h2>
+      <form id="signupForm">
+        <input type="text" id="name" placeholder="Nom complet">
+        <div id="nameError" class="error">Nom requis</div>
+
+        <input type="email" id="email" placeholder="Email">
+        <div id="emailError" class="error">Email invalide</div>
+
+        <div class="password-wrapper">
+          <input type="password" id="password" placeholder="Mot de passe">
+          <span class="toggle-password" data-target="password">👁</span>
+        </div>
+        <div id="passwordError" class="error">Min 6 caractères</div>
+
+        <div class="password-wrapper">
+          <input type="password" id="confirmPassword" placeholder="Confirmer le mot de passe">
+          <span class="toggle-password" data-target="confirmPassword">👁</span>
+        </div>
+        <div id="confirmError" class="error">Les mots de passe ne correspondent pas</div>
+
+        <button type="submit">S'inscrire</button>
+        <div class="link">Déjà un compte ? <a href="login.html">Se connecter</a></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    $(document).ready(function () {
+      $('.toggle-password').click(function () {
+        let inputId = $(this).data('target');
+        let input = $('#' + inputId);
+        input.attr('type', input.attr('type') === 'password' ? 'text' : 'password');
+      });
+
+      $('#signupForm').submit(function (e) {
+        e.preventDefault();
+
+        let name = $('#name').val().trim();
+        let email = $('#email').val().trim();
+        let password = $('#password').val();
+        let confirmPassword = $('#confirmPassword').val();
+        let isValid = true;
+
+        $('.error').hide();
+
+        if (name === '') {
+          $('#nameError').show(); isValid = false;
+        }
+
+        if (!/^\S+@\S+\.\S+$/.test(email)) {
+          $('#emailError').show(); isValid = false;
+        }
+
+        if (password.length < 6) {
+          $('#passwordError').show(); isValid = false;
+        }
+
+        if (password !== confirmPassword) {
+          $('#confirmError').show(); isValid = false;
+        }
+
+        if (isValid) {
+          const user = { name, email, password };
+          localStorage.setItem('user', JSON.stringify(user));
+          alert('Inscription réussie ! Redirection...');
+          setTimeout(() => {
+            window.location.href = 'login.html';
+          }, 1000);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

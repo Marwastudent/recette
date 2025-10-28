@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Connexion</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: sans-serif;
+      height: 100%;
+    }
+
+    .hero-section {
+      background: url('login.jpg') no-repeat center center;
+      background-size: cover;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .form-container {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+      max-width: 400px;
+      width: 100%;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.8rem;
+      margin-bottom: 0.8rem;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+    }
+
+    .error {
+      color: red;
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+      display: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.8rem;
+      background-color: #48bb78;
+      color: white;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #38a169;
+    }
+
+    .link {
+      text-align: center;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .link a {
+      color: #48bb78;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="hero-section">
+    <div class="form-container">
+      <h2>Connexion</h2>
+      <form id="loginForm">
+        <input type="email" id="email" placeholder="Email">
+        <div id="emailError" class="error">Email requis</div>
+
+        <input type="password" id="password" placeholder="Mot de passe">
+        <div id="passwordError" class="error">Mot de passe requis</div>
+
+        <button type="submit">Se connecter</button>
+        <div class="link">Pas de compte ? <a href="inscription.html">S'inscrire</a></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    $(document).ready(function () {
+      $('#loginForm').submit(function (e) {
+        e.preventDefault();
+
+        const email = $('#email').val().trim();
+        const password = $('#password').val();
+        const user = JSON.parse(localStorage.getItem('user'));
+        let isValid = true;
+
+        $('.error').hide();
+
+        if (email === '') {
+          $('#emailError').show(); isValid = false;
+        }
+
+        if (password === '') {
+          $('#passwordError').show(); isValid = false;
+        }
+
+        if (isValid) {
+          if (user && user.email === email && user.password === password) {
+            alert('Connexion réussie ! Bienvenue ' + user.name);
+            // Redirection après connexion
+            window.location.href = 'client_home.html';
+          } else {
+            alert("Email ou mot de passe incorrect !");
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

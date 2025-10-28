@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Explorer & Gérer Recettes avec Admin + Auth</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background-color: #f4f9ff;
+    }
+    .recipe-card img {
+      height: 160px;
+      object-fit: cover;
+    }
+    .recipe-card .card-title {
+      color: #007BFF;
+    }
+    .form-section {
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    #adminSection {
+      display: none;
+    }
+    /* Style boutons CRUD utilisateur */
+    #recipesList .btn-secondary {
+      background-color: #0d6efd;
+      border: none;
+      color: white;
+      padding: 5px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 5px;
+    }
+    #recipesList .btn-danger {
+      background-color: #dc3545;
+      border: none;
+      color: white;
+      padding: 5px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    /* Bouton annuler edition */
+    #cancelEditBtn {
+      color: white;
+      border: none;
+      padding: 7px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #previewImage {
+      display: none;
+      max-width: 100%;
+      max-height: 150px;
+      margin-bottom: 15px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body class="container py-4">
+
+  <h1 class="mb-4 text-primary text-center">Explorer & Gérer Recettes</h1>
+
+  <div class="d-flex justify-content-center mb-4">
+    <button id="btnToggleAdmin" class="btn btn-secondary">Passer en mode Admin</button>
+  </div>
+
+  <!-- Section utilisateur -->
+  <div id="userSection">
+    <!-- Formulaire -->
+    <div class="form-section mb-5 mx-auto">
+      <form id="addRecipeForm" class="bg-white p-4 rounded shadow-sm" novalidate>
+        <input type="hidden" id="editId" value="" />
+        <div class="mb-3">
+          <label for="titre" class="form-label">Titre de la recette *</label>
+          <input type="text" id="titre" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+          <label for="description" class="form-label">Description *</label>
+          <textarea id="description" class="form-control" required></textarea>
+        </div>
+
+        <div class="mb-3">
+          <label for="image" class="form-label">Choisir une image *</label>
+          <input type="file" id="image" class="form-control" accept="image/*" />
+          <small class="form-text text-muted">Laissez vide pour garder l'image actuelle lors d'une modification.</small>
+          <img id="previewImage" alt="Aperçu de l'image sélectionnée" />
+        </div>
+
+        <div class="mb-3">
+          <label for="tempsCuisson" class="form-label">Temps de cuisson (minutes) *</label>
+          <input type="number" id="tempsCuisson" class="form-control" min="1" max="300" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn">Ajouter la recette</button>
+        <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="display:none; margin-left: 10px;">Annuler</button>
+
+        <div id="errorMsg" class="text-danger mt-2"></div>
+        <div id="successMsg" class="text-success mt-2"></div>
+      </form>
+    </div>
+
+    <!-- Liste des recettes -->
+    <h2 class="mb-3 text-primary text-center">Recettes disponibles</h2>
+    <div class="row" id="recipesList"></div>
+  </div>
+
+  <!-- Section admin -->
+  <div id="adminSection">
+    <h2 class="mb-3 text-danger text-center">Espace Admin - Gestion des Recettes</h2>
+    <div class="mb-4 text-center">
+      <button id="btnBackUser" class="btn btn-primary">Retour à la vue utilisateur</button>
+    </div>
+    <div id="adminStats" class="mb-4 text-center fs-5"></div>
+    <div class="row" id="adminRecipesList"></div>
+  </div>
+
+  <!-- Modal d'authentification -->
+  <div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="authForm" class="p-3">
+          <div class="modal-header">
+            <h5 class="modal-title" id="authModalLabel">Authentification Admin</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="login" class="form-label">Identifiant</label>
+              <input type="text" id="login" class="form-control" required autocomplete="username" />
+            </div>
+            <div class="mb-3">
+              <label for="password" class="form-label">Mot de passe</label>
+              <input type="password" id="password" class="form-control" required autocomplete="current-password" />
+            </div>
+            <div id="authError" class="text-danger"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary">Se connecter</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const STORAGE_KEY = "mes_recettes";
+
+  // Charge les recettes depuis localStorage
+  function loadRecipes() {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      try {
+        return JSON.parse(stored);
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  }
+
+  // Sauvegarde les recettes dans localStorage
+  function saveRecipes(recettes) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(recettes));
+  }
+
+  // Gérer les éléments du DOM
+  const form = document.getElementById("addRecipeForm");
+  const errorMsg = document.getElementById("errorMsg");
+  const successMsg = document.getElementById("successMsg");
+  const editIdInput = document.getElementById("editId");
+  const submitBtn = document.getElementById("submitBtn");
+  const cancelEditBtn = document.getElementById("cancelEditBtn");
+  const imageInput = document.getElementById("image");
+  const previewImage = document.getElementById("previewImage");
+
+  // Affiche la liste des recettes utilisateur avec boutons Modifier/Supprimer
+  function displayRecipes() {
+    const container = document.getElementById("recipesList");
+    container.innerHTML = "";
+    const recettes = loadRecipes();
+
+    if (recettes.length === 0) {
+      container.innerHTML = "<p class='text-center text-muted'>Aucune recette disponible.</p>";
+      return;
+    }
+
+    recettes.forEach((r, index) => {
+      const card = document.createElement("div");
+      card.className = "col-md-4 mb-4";
+
+      const imageSrc = r.imageName ? "cuisine.jpeg" : "shuchi.jpg";
+
+      card.innerHTML = `
+        <div class="card recipe-card shadow-sm">
+          <img src="${imageSrc}" alt="Image recette" class="card-img-top" />
+          <div class="card-body">
+            <h5 class="card-title">${r.titre}</h5>
+            <p class="card-text">${r.description}</p>
+            <p><strong>Cuisson :</strong> ${r.tempsCuisson} min</p>
+            <button class="btn btn-secondary btnEditUser" data-index="${index}">Modifier</button>
+            <button class="btn btn-danger btnDeleteUser" data-index="${index}">Supprimer</button>
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    // Événements boutons modifier/supprimer utilisateur
+    document.querySelectorAll(".btnEditUser").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = btn.getAttribute("data-index");
+        startEditRecipe(idx);
+      });
+    });
+
+    document.querySelectorAll(".btnDeleteUser").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = btn.getAttribute("data-index");
+        deleteRecipe(idx);
+      });
+    });
+  }
+
+  // Affiche les recettes en mode admin avec boutons modifier/supprimer
+  function displayAdminRecipes() {
+    const container = document.getElementById("adminRecipesList");
+    container.innerHTML = "";
+    const recettes = loadRecipes();
+
+    if (recettes.length === 0) {
+      container.innerHTML = "<p class='text-center text-muted'>Aucune recette disponible.</p>";
+      return;
+    }
+
+    recettes.forEach((r, index) => {
+      const card = document.createElement("div");
+      card.className = "col-md-6 mb-4";
+
+      const imageSrc = r.imageName ? "https://via.placeholder.com/320x160?text=Image+non+disponible" : "https://via.placeholder.com/320x160?text=Pas+d'image";
+
+      card.innerHTML = `
+        <div class="card shadow-sm">
+          <img src="${imageSrc}" alt="Image recette" class="card-img-top" />
+          <div class="card-body">
+            <h5 class="card-title">${r.titre}</h5>
+            <p class="card-text">${r.description}</p>
+            <p><strong>Cuisson :</strong> ${r.tempsCuisson} min</p>
+            <button class="btn btn-warning btnEditAdmin" data-index="${index}">Modifier</button>
+            <button class="btn btn-danger btnDeleteAdmin" data-index="${index}">Supprimer</button>
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    document.querySelectorAll(".btnEditAdmin").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = btn.getAttribute("data-index");
+        startEditRecipe(idx);
+      });
+    });
+
+    document.querySelectorAll(".btnDeleteAdmin").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = btn.getAttribute("data-index");
+        deleteRecipe(idx);
+      });
+    });
+  }
+
+  // Fonction pour démarrer la modification
+  function startEditRecipe(index) {
+    const recettes = loadRecipes();
+    if (index < 0 || index >= recettes.length) return;
+
+    const recette = recettes[index];
+    editIdInput.value = index;
+    form.titre.value = recette.titre;
+    form.description.value = recette.description;
+    form.tempsCuisson.value = recette.tempsCuisson;
+
+    // On ne charge pas l'image dans input file (pas possible), mais on affiche aperçu
+    if (recette.imageName) {
+      previewImage.src = "https://via.placeholder.com/320x160?text=Image+non+disponible";
+      previewImage.style.display = "block";
+    } else {
+      previewImage.style.display = "none";
+      previewImage.src = "";
+    }
+
+    submitBtn.textContent = "Modifier la recette";
+    cancelEditBtn.style.display = "inline-block";
+    errorMsg.textContent = "";
+    successMsg.textContent = "";
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Annuler édition
+  cancelEditBtn.addEventListener("click", () => {
+    resetForm();
+  });
+
+  // Réinitialise le formulaire
+  function resetForm() {
+    editIdInput.value = "";
+    form.reset();
+    previewImage.style.display = "none";
+    previewImage.src = "";
+    submitBtn.textContent = "Ajouter la recette";
+    cancelEditBtn.style.display = "none";
+    errorMsg.textContent = "";
+    successMsg.textContent = "";
+  }
+
+  // Suppression d'une recette
+  function deleteRecipe(index) {
+    if (!confirm("Voulez-vous vraiment supprimer cette recette ?")) return;
+
+    const recettes = loadRecipes();
+    if (index < 0 || index >= recettes.length) return;
+
+    recettes.splice(index, 1);
+    saveRecipes(recettes);
+    displayRecipes();
+    displayAdminRecipes();
+    successMsg.textContent = "Recette supprimée avec succès.";
+  }
+
+  // Validation du formulaire et ajout/modification
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    errorMsg.textContent = "";
+    successMsg.textContent = "";
+
+    const titre = form.titre.value.trim();
+    const description = form.description.value.trim();
+    const tempsCuisson = parseInt(form.tempsCuisson.value, 10);
+    const editId = editIdInput.value;
+
+    if (!titre || !description || !tempsCuisson || tempsCuisson < 1 || tempsCuisson > 300) {
+      errorMsg.textContent = "Veuillez remplir correctement tous les champs obligatoires.";
+      return;
+    }
+
+    let imageName = null;
+
+    // Gestion image : si ajout ou modification avec nouvelle image
+    if (imageInput.files.length > 0) {
+      // Ici on simule la sauvegarde, on prend juste le nom du fichier
+      imageName = imageInput.files[0].name;
+    } else if (editId !== "") {
+      // En mode édition, garder l'image actuelle (ne rien changer)
+      const recettes = loadRecipes();
+      imageName = recettes[editId].imageName || null;
+    } else {
+      errorMsg.textContent = "Veuillez sélectionner une image.";
+      return;
+    }
+
+    const recettes = loadRecipes();
+
+    if (editId === "") {
+      // Création
+      recettes.push({ titre, description, tempsCuisson, imageName });
+      saveRecipes(recettes);
+      resetForm();
+      displayRecipes();
+      displayAdminRecipes();
+      successMsg.textContent = "Recette ajoutée avec succès.";
+    } else {
+      // Modification
+      const idx = parseInt(editId, 10);
+      if (idx < 0 || idx >= recettes.length) {
+        errorMsg.textContent = "Recette introuvable.";
+        return;
+      }
+      recettes[idx] = { titre, description, tempsCuisson, imageName };
+      saveRecipes(recettes);
+      resetForm();
+      displayRecipes();
+      displayAdminRecipes();
+      successMsg.textContent = "Recette modifiée avec succès.";
+    }
+  });
+
+  // Affiche aperçu image lors du choix
+  imageInput.addEventListener("change", () => {
+    if (imageInput.files && imageInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        previewImage.src = e.target.result;
+        previewImage.style.display = "block";
+      };
+      reader.readAsDataURL(imageInput.files[0]);
+    } else {
+      previewImage.style.display = "none";
+      previewImage.src = "";
+    }
+  });
+
+  // Gestion bascule utilisateur/admin avec authentification simple
+  const btnToggleAdmin = document.getElementById("btnToggleAdmin");
+  const userSection = document.getElementById("userSection");
+  const adminSection = document.getElementById("adminSection");
+  const btnBackUser = document.getElementById("btnBackUser");
+  const authModal = new bootstrap.Modal(document.getElementById("authModal"));
+  const authForm = document.getElementById("authForm");
+  const authError = document.getElementById("authError");
+
+  btnToggleAdmin.addEventListener("click", () => {
+    authError.textContent = "";
+    authForm.reset();
+    authModal.show();
+  });
+
+  authForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const login = document.getElementById("login").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    // Simple check admin
+    if (login === "admin@test.com" && password === "admin123") {
+      authModal.hide();
+      userSection.style.display = "none";
+      adminSection.style.display = "block";
+      btnToggleAdmin.style.display = "none";
+      displayAdminRecipes();
+      updateAdminStats();
+      resetForm();
+    } else {
+      authError.textContent = "Identifiant ou mot de passe incorrect.";
+    }
+  });
+
+  btnBackUser.addEventListener("click", () => {
+    adminSection.style.display = "none";
+    userSection.style.display = "block";
+    btnToggleAdmin.style.display = "inline-block";
+    resetForm();
+    displayRecipes();
+  });
+
+  // Mise à jour des stats admin
+  function updateAdminStats() {
+    const recettes = loadRecipes();
+    const statsDiv = document.getElementById("adminStats");
+    statsDiv.textContent = `Nombre total de recettes : ${recettes.length}`;
+  }
+
+  // Initialisation affichage
+  displayRecipes();
+
+</script>
+</body>
+</html>
